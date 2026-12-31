@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Live poll – presenter</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--sky:#12343b;--deep:#0c2328;--rain:#4fb3d9;--lamp:#f5b400;--pink:#f28fb0;--ink:#eef6f8;--muted:#9cc0ca;--card:#173f47;--line:#2c5c66}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--deep);color:var(--ink);font:18px/1.45 Nunito,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+.top{background:var(--sky);padding:14px 28px;display:flex;align-items:center;gap:20px}
+.top h2{font:800 22px "Baloo 2",sans-serif;margin:0;flex:1;color:#fff}
+.pill{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:5px 14px;font-weight:800;font-size:16px}
+.pill b{color:var(--lamp)}
+.stage{flex:1;display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:32px;padding:28px 36px 12px}
+.q{font:800 clamp(28px,3.4vw,50px)/1.1 "Baloo 2",sans-serif;margin:0 0 24px}
+.qn{font-weight:800;color:var(--rain);font-size:18px;margin-bottom:4px}
+.rows{display:grid;gap:14px}
+.row{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 6.5em;gap:14px;align-items:center;font-size:clamp(17px,1.5vw,24px);font-weight:700}
+.bar{height:clamp(26px,3vw,42px);background:rgba(255,255,255,.07);border-radius:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--lamp);border-radius:8px;transition:width .8s ease}
+.row.top1 .bar i{background:var(--pink)}
+.row span:last-child{text-align:right;color:var(--muted)}
+.row span:last-child b{color:var(--ink)}
+.avg{margin-top:22px;font:800 26px "Baloo 2",sans-serif;color:var(--muted)}.avg b{color:var(--lamp);font-size:56px;margin-left:10px}
+.cloud{display:flex;flex-wrap:wrap;gap:10px 26px;align-items:center;justify-content:center;padding:10px;min-height:50vh;align-content:center}
+.cloud span{font-family:"Baloo 2",sans-serif;font-weight:800;line-height:1;transition:font-size .6s ease}
+.hidden{display:grid;place-items:center;min-height:45vh;text-align:center;color:var(--muted);font-size:24px}
+.hidden b{display:block;font:800 80px "Baloo 2",sans-serif;color:var(--lamp)}
+.side{background:var(--card);border-radius:22px;padding:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;align-self:start}
+.side h3{font:800 28px "Baloo 2",sans-serif;margin:0}
+#qr{background:#fff;padding:14px;border-radius:14px;line-height:0}
+#qr svg{width:min(24vw,40vh)!important;height:auto!important}
+.url{font-weight:800;font-size:16px;color:var(--rain);word-break:break-all}
+.count{font:800 64px/1 "Baloo 2",sans-serif;color:var(--lamp)}.count small{display:block;font:700 16px Nunito,sans-serif;color:var(--muted);margin-top:4px}
+.ctrl{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:10px 20px 16px;opacity:.35;transition:opacity .2s}
+.ctrl:hover,.ctrl:focus-within{opacity:1}
+.ctrl button{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:9px 16px;font:700 15px Nunito,sans-serif;cursor:pointer;min-height:42px}
+.ctrl button:focus-visible{outline:3px solid var(--lamp)}
+.ctrl .warn{border-color:#a04848}
+.ov{position:fixed;inset:0;background:rgba(5,15,18,.88);display:none;place-items:center;z-index:5}
+.ov.on{display:grid}
+.ov form{background:var(--card);padding:28px;border-radius:18px;width:min(420px,90vw)}
+.ov h3{font:800 26px "Baloo 2",sans-serif;margin:0 0 10px}
+.ov input{width:100%;font:700 18px Nunito,sans-serif;padding:12px;border-radius:10px;border:2px solid var(--line);background:var(--deep);color:var(--ink);margin:8px 0 12px}
+.ov button{background:var(--lamp);color:#1b1400;border:0;border-radius:10px;padding:12px 22px;font:800 17px Nunito,sans-serif;cursor:pointer}
+#kmsg{color:#ff8a80;font-weight:700;margin-left:10px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="top"><h2 id="ttl">Live poll</h2><span class="pill" id="mode">connecting…</span><span class="pill">Question <b id="qi">–</b></span></div>
+<div class="stage">
+  <section><div class="qn" id="qn"></div><h1 class="q" id="qtext">Loading…</h1><div id="res"></div></section>
+  <aside class="side"><h3>Scan to vote</h3><div id="qr"></div><div class="url" id="url"></div><div class="count" id="count">0<small>responses</small></div></aside>
+</div>
+<div class="ctrl">
+  <button id="prev">◀ Previous</button><button id="next">Next ▶</button>
+  <button id="rev">Hide results (R)</button><button id="fs">Full screen (F)</button>
+  <button id="clr" class="warn">Clear this question</button>
+</div>
+<div class="ov" id="ov"><form id="kf"><h3>Presenter key</h3><div style="color:var(--muted)">Enter the PRESENTER_KEY you set in Code.gs.</div><input id="key" type="password" autocomplete="off"><button>Start</button><span id="kmsg"></span></form></div>
+
+<script src="qrcode.js"></script>
+<script src="config.js"></script>
+<script>
+{
+const Q = POLL.questions, URL_ = POLL.SCRIPT_URL, DEMO = !URL_;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let key = "", idx = 0, reveal = true, data = {total:0,counts:{}}, demo = {}, clearArmed = false;
+try{ key = localStorage.getItem("pollKey") || ""; }catch{}
+
+$("ttl").textContent = POLL.title;
+const voteUrl = POLL.VOTE_URL || location.href.replace(/present\.html.*$/,"").replace(/#.*$/,"");
+$("url").textContent = voteUrl.replace(/^https?:\/\//,"");
+try{ const qr = qrcode(0,"M"); qr.addData(voteUrl); qr.make(); $("qr").innerHTML = qr.createSvgTag({cellSize:8, margin:0}); }catch{ $("qr").textContent = "QR code could not be drawn"; }
+
+const post = body => fetch(URL_, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({...body, key})}).then(r=>r.json());
+
+function show(){
+  const q = Q[idx];
+  $("qi").textContent = `${idx+1} / ${Q.length}`;
+  $("qn").textContent = {choice:"Pick one", scale:"Rate 1–5", words:"Word cloud"}[q.type];
+  $("qtext").textContent = q.text;
+  $("qtext").style.fontSize = q.text.length > 120 ? "clamp(24px,2.4vw,38px)" : "";
+  $("count").firstChild.nodeValue = data.total;
+  $("rev").textContent = reveal ? "Hide results (R)" : "Show results (R)";
+  const c = data.counts || {}, res = $("res");
+  if(!reveal){ res.innerHTML = `<div class="hidden"><div><b>${data.total}</b>responses so far · results hidden</div></div>`; return; }
+  if(q.type === "words"){
+    const w = Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,40), max = Math.max(1,...w.map(x=>x[1])), cols = ["#f5b400","#4fb3d9","#f28fb0","#9be29b","#ffffff"];
+    res.innerHTML = w.length ? `<div class="cloud">${w.map(([t,n],i)=>`<span style="font-size:${22+n/max*70}px;color:${cols[i%cols.length]}">${esc(t)}</span>`).join("")}</div>` : `<div class="hidden">Waiting for the first answers…</div>`;
+    return;
+  }
+  const opts = q.type === "scale" ? ["1","2","3","4","5"] : q.options;
+  const vals = opts.map(o => c[o] || 0), tot = vals.reduce((a,b)=>a+b,0), max = Math.max(1,...vals), best = Math.max(...vals);
+  res.innerHTML = `<div class="rows">${opts.map((o,i)=>`<div class="row ${vals[i]&&vals[i]===best?"top1":""}"><span>${q.type==="scale"?`${o}${o==="1"?" · "+esc(q.low||""):o==="5"?" · "+esc(q.high||""):""}`:esc(o)}</span><div class="bar"><i style="width:${vals[i]/max*100}%"></i></div><span><b>${vals[i]}</b> · ${tot?Math.round(vals[i]/tot*100):0}%</span></div>`).join("")}</div>`+
+    (q.type==="scale" && tot ? `<div class="avg">Average<b>${(vals.reduce((a,v,i)=>a+v*(i+1),0)/tot).toFixed(1)}</b></div>` : "");
+}
+
+async function refresh(){
+  const q = Q[idx];
+  if(DEMO){
+    const d = demo[q.id] ||= {total:0,counts:{}};
+    const pool = q.type==="scale"?["2","3","3","4","4","4","5"]:q.type==="words"?["specific","timely","clear","next steps","dialogue","forward-looking","kind","specific","timely","usable"]:q.options;
+    for(let k=0;k<Math.ceil(Math.random()*3);k++){ const a = pool[Math.floor(Math.random()*pool.length)]; d.counts[a]=(d.counts[a]||0)+1; d.total++; }
+    data = d; show(); return;
+  }
+  try{ const r = await fetch(URL_ + "?action=results&q=" + encodeURIComponent(q.id) + "&t=" + Date.now()); const d = await r.json(); if(d.status==="ok"){ data = d; $("mode").textContent = "● live"; show(); } }
+  catch{ $("mode").textContent = "reconnecting…"; }
+}
+
+async function go(i){
+  idx = Math.max(0, Math.min(Q.length-1, i)); data = {total:0,counts:{}}; clearArmed = false; $("clr").textContent = "Clear this question"; show();
+  if(!DEMO){ try{ const d = await post({action:"set", active:Q[idx].id}); if(d.status!=="ok") $("mode").textContent = d.message; }catch{ $("mode").textContent = "could not switch"; } }
+  refresh();
+}
+
+$("prev").onclick = () => go(idx-1);
+$("next").onclick = () => go(idx+1);
+$("rev").onclick = () => { reveal = !reveal; show(); };
+$("fs").onclick = () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(()=>{}); };
+$("clr").onclick = async () => {
+  if(!clearArmed){ clearArmed = true; $("clr").textContent = "Click again to delete all answers to this question"; return; }
+  clearArmed = false; $("clr").textContent = "Clear this question";
+  if(DEMO){ delete demo[Q[idx].id]; data={total:0,counts:{}}; show(); return; }
+  try{ await post({action:"clear", q:Q[idx].id}); }catch{} refresh();
+};
+addEventListener("keydown", e => {
+  if(e.target.tagName === "INPUT") return;
+  if(e.key==="ArrowRight"||e.key===" "||e.key==="PageDown"){ e.preventDefault(); go(idx+1); }
+  else if(e.key==="ArrowLeft"||e.key==="PageUp"){ e.preventDefault(); go(idx-1); }
+  else if(e.key==="r"||e.key==="R") $("rev").click();
+  else if(e.key==="f"||e.key==="F") $("fs").click();
+});
+
+async function start(){
+  if(DEMO){ $("mode").textContent = "demo mode (fake votes)"; go(0); setInterval(refresh, 3000); return; }
+  if(!key){ $("ov").classList.add("on"); $("key").focus(); return; }
+  try{
+    const d = await post({action:"check"});
+    if(d.status!=="ok"){ try{localStorage.removeItem("pollKey")}catch{} key=""; $("ov").classList.add("on"); $("kmsg").textContent="Wrong key"; return; }
+    const s = await (await fetch(URL_ + "?action=state&t=" + Date.now())).json();
+    const i = Q.findIndex(q => q.id === s.active);
+    go(i >= 0 ? i : 0); setInterval(refresh, 3000);
+  }catch{ $("mode").textContent = "cannot reach the Apps Script URL"; }
+}
+$("kf").addEventListener("submit", e => { e.preventDefault(); key = $("key").value.trim(); try{localStorage.setItem("pollKey",key)}catch{} $("ov").classList.remove("on"); $("kmsg").textContent=""; start(); });
+start();
+}
+</script>
+</body>
+</html>

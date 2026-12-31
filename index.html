@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Live poll</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--sky:#12343b;--deep:#0c2328;--rain:#4fb3d9;--lamp:#f5b400;--ink:#eef6f8;--muted:#9cc0ca;--card:#173f47;--line:#2c5c66;--ok:#5fd49a;--bad:#ff8a80}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:var(--deep);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif}
+header{background:var(--sky);padding:14px 18px;font:800 20px "Baloo 2",sans-serif;color:#fff;display:flex;justify-content:space-between;align-items:center}
+header span{font:700 13px Nunito,sans-serif;color:var(--muted)}
+main{max-width:560px;margin:auto;padding:20px 16px 40px}
+h1{font:800 clamp(24px,6vw,30px)/1.15 "Baloo 2",sans-serif;margin:6px 0 18px}
+.tag{font-weight:800;font-size:13px;color:var(--rain)}
+.opts{display:grid;gap:10px}
+.opt{width:100%;text-align:left;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:14px;padding:14px 16px;font:700 17px Nunito,sans-serif;min-height:56px;cursor:pointer}
+.opt.on{border-color:var(--lamp);background:rgba(245,180,0,.16)}
+.scale{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.scale .opt{text-align:center;font-size:24px;padding:12px 0}
+.ends{display:flex;justify-content:space-between;color:var(--muted);font-size:14px;margin-top:6px}
+input{width:100%;font:700 20px Nunito,sans-serif;padding:14px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+input:focus,.opt:focus-visible,button:focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
+.send{margin-top:16px;width:100%;background:var(--lamp);color:#1b1400;border:0;border-radius:14px;padding:14px;font:800 18px Nunito,sans-serif;min-height:56px;cursor:pointer}
+.send:disabled{opacity:.4}
+.msg{margin-top:14px;font-weight:700;min-height:1.5em}
+.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
+.wait{text-align:center;padding:60px 10px;color:var(--muted)}
+.wait b{display:block;font:800 26px "Baloo 2",sans-serif;color:var(--ink);margin-bottom:8px}
+.drop{width:14px;height:22px;margin:0 auto 18px;background:var(--rain);border-radius:50% 50% 50% 50%/60% 60% 40% 40%;animation:d 1.4s ease-in-out infinite}
+@keyframes d{50%{transform:translateY(10px);opacity:.5}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<header><span id="ttl" style="font:800 20px 'Baloo 2',sans-serif;color:#fff">Live poll</span><span id="conn">connecting…</span></header>
+<main id="app"><div class="wait"><div class="drop"></div><b>Waiting for the presenter</b>The question will appear here automatically.</div></main>
+<script src="config.js"></script>
+<script>
+{
+const Q = POLL.questions, URL_ = POLL.SCRIPT_URL, DEMO = !URL_;
+const app = document.getElementById("app");
+document.getElementById("ttl").textContent = POLL.title;
+document.title = POLL.title;
+let voter; try{ voter = localStorage.getItem("pollVoter"); if(!voter){ voter = Math.random().toString(36).slice(2,10)+Date.now().toString(36); localStorage.setItem("pollVoter",voter);} }catch{ voter = Math.random().toString(36).slice(2,12); }
+let active = null, picked = null, sent = {};
+const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function render(){
+  const q = Q.find(x => x.id === active);
+  if(!q){ app.innerHTML = `<div class="wait"><div class="drop"></div><b>Waiting for the presenter</b>The question will appear here automatically.</div>`; return; }
+  const n = Q.indexOf(q) + 1;
+  let body = "";
+  if(q.type === "choice") body = `<div class="opts">${q.options.map((o,i)=>`<button class="opt ${picked===o?"on":""}" data-v="${esc(o)}">${esc(o)}</button>`).join("")}</div>`;
+  if(q.type === "scale") body = `<div class="scale">${[1,2,3,4,5].map(v=>`<button class="opt ${picked===String(v)?"on":""}" data-v="${v}">${v}</button>`).join("")}</div><div class="ends"><span>1 = ${esc(q.low||"Low")}</span><span>5 = ${esc(q.high||"High")}</span></div>`;
+  if(q.type === "words") body = `<input id="w" maxlength="30" autocomplete="off" placeholder="Type here…" value="${esc(picked||"")}">`;
+  app.innerHTML = `<div class="tag">Question ${n} of ${Q.length}</div><h1>${esc(q.text)}</h1>${body}
+   <button class="send" id="send" ${picked?"":"disabled"}>${sent[q.id]?"Update my answer":"Send"}</button>
+   <div class="msg ${sent[q.id]?"ok":""}" id="msg">${sent[q.id]?"✓ Answer received. You can change it until the next question.":""}</div>`;
+  const w = document.getElementById("w");
+  if(w) w.addEventListener("input", () => { picked = w.value.trim() || null; document.getElementById("send").disabled = !picked; });
+}
+
+app.addEventListener("click", async e => {
+  const o = e.target.closest(".opt");
+  if(o){ picked = o.dataset.v; app.querySelectorAll(".opt").forEach(b=>b.classList.toggle("on", b===o)); document.getElementById("send").disabled=false; return; }
+  if(e.target.id === "send" && picked){
+    const q = Q.find(x => x.id === active), btn = e.target, msg = document.getElementById("msg");
+    const answer = q.type === "words" ? picked.toLowerCase().replace(/\s+/g," ") : picked;
+    btn.disabled = true; msg.className = "msg"; msg.textContent = "Sending…";
+    try{
+      if(!DEMO){
+        const r = await fetch(URL_, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action:"vote", q:active, voter, answer})});
+        const d = await r.json(); if(d.status !== "ok") throw new Error(d.message||"error");
+      }
+      sent[active] = answer; msg.className = "msg ok"; msg.textContent = "✓ Answer received. You can change it until the next question."; btn.textContent = "Update my answer";
+    }catch(err){ msg.className = "msg bad"; msg.textContent = "Could not send. Please try again."; }
+    btn.disabled = false;
+  }
+});
+
+async function poll(){
+  try{
+    let a;
+    if(DEMO){ a = Q[0].id; document.getElementById("conn").textContent = "demo mode"; }
+    else{ const r = await fetch(URL_ + "?action=state&t=" + Date.now()); const d = await r.json(); a = d.active || null; document.getElementById("conn").textContent = "● live"; }
+    if(a !== active){ active = a; picked = sent[a] || null; render(); }
+  }catch{ document.getElementById("conn").textContent = "reconnecting…"; }
+}
+poll(); setInterval(poll, 4000);
+}
+</script>
+</body>
+</html>
