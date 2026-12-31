@@ -4,7 +4,7 @@ const POLL = {
   SCRIPT_URL: "https://script.google.com/macros/s/AKfycbw7eZoYcPTsp8-PqzOQl3gJcB5qzUzKOJaG43Y7FjG54jfwCuVHYGSb5euvuUigq9zVBg/exec",
 
   // Public address of the voting page (index.html) for the QR code. Leave "" to work it out automatically.
-  VOTE_URL: "",
+  VOTE_URL: "https://tshyang-nycu.github.io/fhea_share/",
 
   title: "Live poll",
 
