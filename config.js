@@ -12,6 +12,13 @@ const POLL = {
   // Add more questions by copying a block. Each id must be different.
   questions: [
     { id: "q1", type: "choice",
+      text: "What is the meaning of “A3: Assess and give feedback for learning”. What does A3 really mean?",
+      options: [
+        "The instructor cannot effectively assess students' performance.",
+        "The changes cannot promote students' participation in class.",
+        "It is about whether students can act on the instructor's feedback and make changes once they receive it."
+      ] },
+        { id: "q1", type: "choice",
       text: "It reads as a strong write-up that covers all the required components. However, I misunderstood the true meaning of “A3: Assess and give feedback for learning”. What does A3 really mean?",
       options: [
         "The instructor cannot effectively assess students' performance.",
