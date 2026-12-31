@@ -1,7 +1,7 @@
 /* ===== Live poll settings: edit this file only ===== */
 const POLL = {
   // Apps Script Web App URL (ends with /exec). Leave "" to try the pages in demo mode with fake votes.
-  SCRIPT_URL: "",
+  SCRIPT_URL: "https://script.google.com/macros/s/AKfycbw7eZoYcPTsp8-PqzOQl3gJcB5qzUzKOJaG43Y7FjG54jfwCuVHYGSb5euvuUigq9zVBg/exec",
 
   // Public address of the voting page (index.html) for the QR code. Leave "" to work it out automatically.
   VOTE_URL: "",
